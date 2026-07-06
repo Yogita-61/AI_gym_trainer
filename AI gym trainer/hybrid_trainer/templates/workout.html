@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Start Workout{% endblock %}
+
+{% block head %}
+<style>
+  .workout-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+  @media(max-width:800px){ .workout-layout { grid-template-columns: 1fr; } }
+
+  .setup-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
+  .setup-card h2 { font-size: 1.2rem; color: var(--accent); margin-bottom: 24px; }
+
+  .ex-selector {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;
+  }
+  .ex-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 10px;
+    color: var(--text); font-size: 0.82rem; cursor: pointer;
+    text-align: center; transition: all .2s;
+  }
+  .ex-btn:hover    { border-color: var(--accent); color: var(--accent); }
+  .ex-btn.selected { border-color: var(--accent); background: #00b4d818; color: var(--accent); font-weight: 600; }
+
+  .goal-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .goal-btn {
+    flex: 1; min-width: 120px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 8px;
+    color: var(--text); font-size: 0.82rem; cursor: pointer;
+    text-align: center; transition: all .2s;
+  }
+  .goal-btn:hover    { border-color: var(--purple); color: var(--purple); }
+  .goal-btn.selected { border-color: var(--purple); background: #7c4dff18; color: var(--purple); font-weight: 600; }
+
+  .preview-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px; position: sticky; top: 80px;
+  }
+  .preview-card h2 { font-size: 1.1rem; color: var(--muted); margin-bottom: 20px; }
+  .preview-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .preview-row:last-of-type { border-bottom: none; }
+  .preview-row .key { font-size: 0.8rem; color: var(--muted); }
+  .preview-row .val { font-size: 0.9rem; color: var(--text); font-weight: 600; }
+
+  .tip-box {
+    background: #00b4d810; border: 1px solid #00b4d830;
+    border-radius: 10px; padding: 14px 16px; margin-top: 20px;
+    font-size: 0.82rem; color: var(--muted); line-height: 1.6;
+  }
+  .tip-box strong { color: var(--accent); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px">
+  <h1 style="font-size:1.6rem;color:var(--accent)">Setup Your Workout</h1>
+  <p style="color:var(--muted);margin-top:6px">Choose your exercise and target reps, then click Start.</p>
+</div>
+
+<form method="POST" action="/workout/start" id="workoutForm">
+<div class="workout-layout">
+
+  <!-- Left: form -->
+  <div>
+    <div class="setup-card" style="margin-bottom:20px">
+      <h2>Session Settings</h2>
+
+      <div class="form-group">
+        <label>Fitness Goal</label>
+        <div class="goal-row" id="goalRow">
+          <div class="goal-btn {% if user_goal == 'weight_loss' %}selected{% endif %}"     data-val="weight_loss"     onclick="selectGoal(this)">Weight Loss</div>
+          <div class="goal-btn {% if user_goal == 'muscle_gain' %}selected{% endif %}"     data-val="muscle_gain"     onclick="selectGoal(this)">Muscle Gain</div>
+          <div class="goal-btn {% if user_goal == 'general_fitness' %}selected{% endif %}" data-val="general_fitness" onclick="selectGoal(this)">General Fitness</div>
+        </div>
+        <input type="hidden" name="goal" id="goalInput" value="{{ user_goal }}"/>
+      </div>
+
+      <div class="form-group">
+        <label>Target Repetitions</label>
+        <input type="number" name="target_reps" class="form-control"
+               value="10" min="1" max="200" required
+               oninput="updatePreview()"/>
+      </div>
+
+      <div class="form-group">
+        <label>AI Coach Voice</label>
+        <div class="goal-row">
+          <div class="goal-btn selected" data-val="female" onclick="selectVoice(this)">&#9792; Female</div>
+          <div class="goal-btn"          data-val="male"   onclick="selectVoice(this)">&#9794; Male</div>
+        </div>
+        <input type="hidden" name="voice_gender" id="voiceInput" value="female"/>
+      </div>
+    </div>
+
+    <div class="setup-card">
+      <h2>Select Exercise</h2>
+      <div class="ex-selector" id="exSelector">
+        {% for key, cfg in exercises.items() %}
+        <div class="ex-btn {% if loop.first %}selected{% endif %}"
+             data-val="{{ key }}" onclick="selectEx(this)">
+          {{ cfg.label }}
+        </div>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="exercise" id="exInput" value="{{ exercises.keys()|list|first }}"/>
+    </div>
+  </div>
+
+  <!-- Right: preview + submit -->
+  <div>
+    <div class="preview-card">
+      <h2>Session Preview</h2>
+      <div class="preview-row"><span class="key">Athlete</span>    <span class="val">{{ user_name }}</span></div>
+      <div class="preview-row"><span class="key">Goal</span>       <span class="val" id="prev-goal">{{ user_goal.replace('_',' ').title() }}</span></div>
+      <div class="preview-row"><span class="key">Exercise</span>   <span class="val" id="prev-ex">{{ exercises.values()|list|first|attr('label') }}</span></div>
+      <div class="preview-row"><span class="key">Target Reps</span><span class="val" id="prev-reps">10</span></div>
+      <div class="preview-row"><span class="key">Est. Calories</span><span class="val" id="prev-cal">—</span></div>
+
+      <button type="submit" class="btn btn-success btn-lg" style="width:100%;margin-top:24px;justify-content:center">
+        &#9654; Start Workout
+      </button>
+    </div>
+
+    <div class="tip-box">
+      <strong>Tips for best results:</strong><br>
+      &bull; Stand 6–8 feet from the camera<br>
+      &bull; Ensure good lighting<br>
+      &bull; Keep your full body in frame
+    </div>
+  </div>
+
+</div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const MET = {{ met_values | tojson }};
+
+  function selectGoal(el) {
+    document.querySelectorAll('.goal-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('goalInput').value = el.dataset.val;
+    document.getElementById('prev-goal').textContent = el.textContent.trim();
+    updatePreview();
+  }
+
+  function selectEx(el) {
+    document.querySelectorAll('.ex-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('exInput').value = el.dataset.val;
+    document.getElementById('prev-ex').textContent = el.textContent.trim();
+    updatePreview();
+  }
+
+  function updatePreview() {
+    const reps  = parseInt(document.querySelector('[name=target_reps]').value) || 0;
+    const exKey = document.getElementById('exInput').value;
+    const met   = MET[exKey] || 5.0;
+    const cal   = (met * 70 * (reps * 2 / 3600)).toFixed(2);
+    document.getElementById('prev-reps').textContent = reps;
+    document.getElementById('prev-cal').textContent  = `~${cal} kcal`;
+  }
+
+  function selectVoice(el) {
+    document.querySelectorAll('.goal-row:last-of-type .goal-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('voiceInput').value = el.dataset.val;
+  }
+
+  document.querySelector('[name=target_reps]').addEventListener('input', updatePreview);
+  updatePreview();
+</script>
+{% endblock %}

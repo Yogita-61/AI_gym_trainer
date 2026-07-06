@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>{% block title %}AI Gym Trainer{% endblock %}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #080c14;
+      --surface:  #0f1623;
+      --card:     #141d2e;
+      --border:   #1e2d45;
+      --accent:   #00b4d8;
+      --green:    #00e676;
+      --yellow:   #ffd600;
+      --orange:   #ff6d00;
+      --red:      #ff1744;
+      --purple:   #7c4dff;
+      --text:     #e0e8f0;
+      --muted:    #6b7a8d;
+      --font:     'Segoe UI', system-ui, sans-serif;
+    }
+
+    body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+    /* ── Navbar ── */
+    nav {
+      background: var(--surface);
+      border-bottom: 2px solid var(--accent);
+      padding: 0 32px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.15rem; font-weight: 700; color: var(--accent);
+      text-decoration: none;
+    }
+    .nav-brand span { font-size: 1.4rem; }
+    .nav-links { display: flex; gap: 6px; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none;
+      padding: 6px 14px; border-radius: 8px;
+      font-size: 0.88rem; transition: all .2s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      background: var(--border); color: var(--accent);
+    }
+    .nav-user {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .nav-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 700; color: #000;
+    }
+    .nav-username { font-size: 0.85rem; color: var(--text); }
+    .nav-logout {
+      color: var(--muted); text-decoration: none;
+      font-size: 0.8rem; padding: 4px 10px;
+      border: 1px solid var(--border); border-radius: 6px;
+      transition: all .2s;
+    }
+    .nav-logout:hover { border-color: var(--red); color: var(--red); }
+
+    /* ── Page wrapper ── */
+    .page { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+
+    /* ── Flash messages ── */
+    .flash { padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; font-size: 0.9rem; }
+    .flash-success { background: #00e67618; border: 1px solid var(--green);  color: var(--green); }
+    .flash-error   { background: #ff174418; border: 1px solid var(--red);    color: var(--red);   }
+    .flash-info    { background: #00b4d818; border: 1px solid var(--accent); color: var(--accent);}
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px;
+    }
+    .card:hover { border-color: var(--accent); }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px; border-radius: 10px; border: none;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; transition: all .2s;
+    }
+    .btn-primary  { background: var(--accent);  color: #000; }
+    .btn-primary:hover  { background: #0096b7; }
+    .btn-success  { background: var(--green);   color: #000; }
+    .btn-success:hover  { background: #00c060; }
+    .btn-danger   { background: var(--red);     color: #fff; }
+    .btn-danger:hover   { background: #cc0033; }
+    .btn-outline  {
+      background: transparent; color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .btn-outline:hover { background: var(--accent); color: #000; }
+    .btn-lg { padding: 14px 32px; font-size: 1rem; border-radius: 12px; }
+
+    /* ── Form elements ── */
+    .form-group { margin-bottom: 20px; }
+    .form-group label {
+      display: block; margin-bottom: 7px;
+      font-size: 0.82rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .5px;
+    }
+    .form-control {
+      width: 100%; padding: 11px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-size: 0.92rem;
+      transition: border-color .2s;
+    }
+    .form-control:focus { outline: none; border-color: var(--accent); }
+    select.form-control option { background: var(--surface); }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block; padding: 3px 10px;
+      border-radius: 20px; font-size: 0.72rem; font-weight: 600;
+    }
+    .b-green  { background:#00e67620; color:var(--green);  }
+    .b-blue   { background:#00b4d820; color:var(--accent); }
+    .b-yellow { background:#ffd60020; color:var(--yellow); }
+    .b-purple { background:#7c4dff20; color:var(--purple); }
+    .b-orange { background:#ff6d0020; color:var(--orange); }
+    .b-red    { background:#ff174420; color:var(--red);    }
+
+    /* ── Section title ── */
+    .section-title {
+      font-size: 0.78rem; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 1px;
+      border-left: 3px solid var(--accent); padding-left: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* ── Stat cards row ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px; margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 16px; text-align: center;
+      transition: transform .2s, border-color .2s;
+    }
+    .stat-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .stat-card .val { font-size: 2rem; font-weight: 700; color: var(--green); }
+    .stat-card .lbl { font-size: 0.75rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: var(--surface); }
+    th { padding: 12px 16px; text-align: left; font-size: 0.73rem; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; }
+    td { padding: 11px 16px; border-bottom: 1px solid var(--border); font-size: 0.87rem; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #ffffff06; }
+
+    /* ── Progress bar ── */
+    .progress-track { background: var(--border); border-radius: 6px; height: 8px; overflow: hidden; }
+    .progress-fill  { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--purple)); }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="/">
+    <span>&#127947;</span> AI Gym Trainer
+  </a>
+  <div class="nav-links">
+    <a href="/"        class="{% if request.path == '/' %}active{% endif %}">Home</a>
+    <a href="/workout" class="{% if request.path == '/workout' %}active{% endif %}">Workout</a>
+    <a href="/history" class="{% if request.path == '/history' %}active{% endif %}">History</a>
+  </div>
+  {% if session.get('username') %}
+  <div class="nav-user">
+    <div class="nav-avatar">{{ session.get('name','?')[0].upper() }}</div>
+    <span class="nav-username">{{ session.get('name') }}</span>
+    <a href="/logout" class="nav-logout">Sign Out</a>
+  </div>
+  {% endif %}
+</nav>
+
+<div class="page">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash flash-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</div>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

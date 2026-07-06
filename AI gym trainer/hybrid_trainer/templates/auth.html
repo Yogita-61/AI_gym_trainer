@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>{% if mode == 'login' %}Sign In{% else %}Create Account{% endif %} — AI Gym Trainer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080c14; --surface: #0f1623; --card: #141d2e; --border: #1e2d45;
+      --accent: #00b4d8; --green: #00e676; --red: #ff1744; --purple: #7c4dff;
+      --text: #e0e8f0; --muted: #6b7a8d;
+    }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .auth-wrap {
+      width: 100%; max-width: 440px;
+    }
+    .auth-logo {
+      text-align: center; margin-bottom: 32px;
+    }
+    .auth-logo .icon { font-size: 3rem; display: block; margin-bottom: 8px; }
+    .auth-logo h1 { font-size: 1.5rem; color: var(--accent); font-weight: 800; }
+    .auth-logo p  { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+    .auth-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 36px 32px;
+    }
+    .auth-card h2 { font-size: 1.2rem; margin-bottom: 24px; color: var(--text); }
+
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block; margin-bottom: 7px;
+      font-size: 0.78rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .5px;
+    }
+    .form-control {
+      width: 100%; padding: 11px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-size: 0.92rem;
+      transition: border-color .2s; outline: none;
+    }
+    .form-control:focus { border-color: var(--accent); }
+
+    .goal-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .goal-btn {
+      flex: 1; min-width: 100px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 6px;
+      color: var(--text); font-size: 0.78rem; cursor: pointer;
+      text-align: center; transition: all .2s;
+    }
+    .goal-btn:hover    { border-color: var(--purple); color: var(--purple); }
+    .goal-btn.selected { border-color: var(--purple); background: #7c4dff18; color: var(--purple); font-weight: 600; }
+
+    .btn-submit {
+      width: 100%; padding: 13px; border: none; border-radius: 10px;
+      background: var(--accent); color: #000; font-size: 0.95rem;
+      font-weight: 700; cursor: pointer; margin-top: 8px; transition: background .2s;
+    }
+    .btn-submit:hover { background: #0096b7; }
+
+    .auth-switch {
+      text-align: center; margin-top: 20px;
+      font-size: 0.85rem; color: var(--muted);
+    }
+    .auth-switch a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .auth-switch a:hover { text-decoration: underline; }
+
+    .flash {
+      padding: 11px 14px; border-radius: 10px;
+      margin-bottom: 18px; font-size: 0.85rem;
+    }
+    .flash-error   { background: #ff174418; border: 1px solid var(--red);    color: var(--red);   }
+    .flash-success { background: #00e67618; border: 1px solid var(--green);  color: var(--green); }
+    .flash-info    { background: #00b4d818; border: 1px solid var(--accent); color: var(--accent);}
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  </style>
+</head>
+<body>
+<div class="auth-wrap">
+
+  <div class="auth-logo">
+    <span class="icon">&#127947;</span>
+    <h1>AI Gym Trainer</h1>
+    <p>Your personal fitness coaching assistant</p>
+  </div>
+
+  <div class="auth-card">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% if mode == 'login' %}
+    <!-- ── LOGIN ── -->
+    <h2>Sign in to your account</h2>
+    <form method="POST" action="/login">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" class="form-control" placeholder="Enter username" required autofocus/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" class="form-control" placeholder="Enter password" required/>
+      </div>
+      <button type="submit" class="btn-submit">Sign In</button>
+    </form>
+    <div class="auth-switch">
+      Don't have an account? <a href="/register">Create one</a>
+    </div>
+
+    {% else %}
+    <!-- ── REGISTER ── -->
+    <h2>Create your account</h2>
+    <form method="POST" action="/register">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" name="name" class="form-control" placeholder="e.g. Alex Johnson" required/>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" class="form-control" placeholder="Choose a username" required/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" class="form-control" placeholder="Min. 6 characters" required/>
+      </div>
+      <div class="form-group">
+        <label>Fitness Goal</label>
+        <div class="goal-row" id="goalRow">
+          <div class="goal-btn selected" data-val="weight_loss"     onclick="selectGoal(this)">Weight Loss</div>
+          <div class="goal-btn"          data-val="muscle_gain"     onclick="selectGoal(this)">Muscle Gain</div>
+          <div class="goal-btn"          data-val="general_fitness" onclick="selectGoal(this)">General Fitness</div>
+        </div>
+        <input type="hidden" name="goal" id="goalInput" value="weight_loss"/>
+      </div>
+      <button type="submit" class="btn-submit">Create Account</button>
+    </form>
+    <div class="auth-switch">
+      Already have an account? <a href="/login">Sign in</a>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<script>
+  function selectGoal(el) {
+    document.querySelectorAll('.goal-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('goalInput').value = el.dataset.val;
+  }
+</script>
+</body>
+</html>

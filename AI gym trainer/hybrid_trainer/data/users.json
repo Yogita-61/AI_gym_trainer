@@ -1,0 +1,8 @@
+{
+  "yogi": {
+    "name": "Yogita R",
+    "goal": "weight_loss",
+    "password": "scrypt:32768:8:1$a7jcbpUrmblsWxF5$bb6291eb1d8157b42a328850d6581a44db02a1a923a05ff15b991d47c8573fcdbf405d3174b3ba4ea73a6d4d27f86a2f6a00e853124261ae0c1def3816e42f27",
+    "created_at": "2026-05-05 12:20:26"
+  }
+}

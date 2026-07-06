@@ -1,0 +1,6 @@
+opencv-python
+mediapipe
+ultralytics
+numpy
+flask
+pyttsx3

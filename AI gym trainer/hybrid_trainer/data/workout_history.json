@@ -1,0 +1,112 @@
+[
+  {
+    "timestamp": "2026-04-17 20:29:49",
+    "name": "Yogi",
+    "goal": "Weight Loss",
+    "exercise": "Push Up",
+    "target_reps": 10,
+    "completed_reps": 1,
+    "calories": 0.31,
+    "duration_sec": 13.3
+  },
+  {
+    "timestamp": "2026-04-17 20:30:54",
+    "name": "yogi",
+    "goal": "Weight Loss",
+    "exercise": "Jumping Jack",
+    "target_reps": 10,
+    "completed_reps": 10,
+    "calories": 3.11,
+    "duration_sec": 27.6
+  },
+  {
+    "timestamp": "2026-05-04 22:19:44",
+    "name": "Yogita R",
+    "goal": "Weight Loss",
+    "exercise": "Push Up",
+    "target_reps": 10,
+    "completed_reps": 10,
+    "calories": 3.11,
+    "duration_sec": 84.0
+  },
+  {
+    "timestamp": "2026-05-04 22:29:04",
+    "name": "nghm",
+    "goal": "Weight Loss",
+    "exercise": "Push Up",
+    "target_reps": 10,
+    "completed_reps": 1,
+    "calories": 0.31,
+    "duration_sec": 39.1
+  },
+  {
+    "timestamp": "2026-05-04 22:49:29",
+    "name": "hd",
+    "goal": "Weight Loss",
+    "exercise": "Plank",
+    "target_reps": 15,
+    "completed_reps": 0,
+    "calories": 0.0,
+    "duration_sec": 35.9
+  },
+  {
+    "timestamp": "2026-05-04 22:54:59",
+    "name": "Yogita R",
+    "goal": "Weight Loss",
+    "exercise": "Push Up",
+    "target_reps": 10,
+    "completed_reps": 10,
+    "calories": 3.11,
+    "duration_sec": 65.8
+  },
+  {
+    "timestamp": "2026-05-04 22:59:33",
+    "name": "/kj",
+    "goal": "Weight Loss",
+    "exercise": "Push Up",
+    "target_reps": 10,
+    "completed_reps": 0,
+    "calories": 0.0,
+    "duration_sec": 16.9
+  },
+  {
+    "timestamp": "2026-05-05 12:22:35",
+    "name": "Yogita R",
+    "goal": "Weight Loss",
+    "exercise": "Push Up",
+    "target_reps": 10,
+    "completed_reps": 0,
+    "calories": 0.0,
+    "duration_sec": 71.7
+  },
+  {
+    "timestamp": "2026-05-05 12:40:20",
+    "name": "Yogita R",
+    "goal": "Weight Loss",
+    "exercise": "Push Up",
+    "target_reps": 10,
+    "completed_reps": 0,
+    "calories": 0.0,
+    "duration_sec": 18.9
+  },
+  {
+    "timestamp": "2026-05-05 12:41:49",
+    "name": "Yogita R",
+    "goal": "Weight Loss",
+    "exercise": "Tricep Dip",
+    "target_reps": 10,
+    "completed_reps": 0,
+    "calories": 0.0,
+    "duration_sec": 68.9
+  },
+  {
+    "timestamp": "2026-05-05 14:17:06",
+    "name": "Yogita R",
+    "goal": "Weight Loss",
+    "exercise": "Push Up",
+    "target_reps": 10,
+    "completed_reps": 0,
+    "calories": 0.0,
+    "duration_sec": 66.5
+  }
+]

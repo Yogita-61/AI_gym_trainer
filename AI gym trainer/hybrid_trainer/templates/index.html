@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}AI Gym Trainer — Home{% endblock %}
+
+{% block head %}
+<style>
+  .hero {
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+  .hero h1 {
+    font-size: 3rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 14px;
+  }
+  .hero p { color: var(--muted); font-size: 1.05rem; max-width: 560px; margin: 0 auto 36px; }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px; margin-bottom: 48px;
+  }
+  .feature-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px 20px; text-align: center;
+    transition: transform .2s, border-color .2s;
+  }
+  .feature-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .feature-card .icon { font-size: 2.2rem; margin-bottom: 12px; }
+  .feature-card h3 { font-size: 0.95rem; color: var(--accent); margin-bottom: 8px; }
+  .feature-card p  { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+  .exercises-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px; margin-bottom: 40px;
+  }
+  .ex-chip {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.85rem; color: var(--text);
+    transition: border-color .2s;
+  }
+  .ex-chip:hover { border-color: var(--accent); }
+  .ex-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+  .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <h1>AI Gym Trainer</h1>
+  <p>Your personal real-time fitness coach — tracks your movements and counts reps automatically.</p>
+  <div class="cta-row">
+    <a href="/workout" class="btn btn-primary btn-lg">Start Workout</a>
+    <a href="/history" class="btn btn-outline btn-lg">View History</a>
+  </div>
+</div>
+
+<!-- Features -->
+<div class="section-title">Core Features</div>
+<div class="features">
+  <div class="feature-card">
+    <div class="icon">&#128065;</div>
+    <h3>Smart Detection</h3>
+    <p>Automatically detects your presence and gym equipment in real time.</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">&#129468;</div>
+    <h3>Body Tracking</h3>
+    <p>Tracks 33 full-body landmarks for precise joint angle calculation.</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">&#128200;</div>
+    <h3>Rep Counter</h3>
+    <p>Automatically counts reps using angle-based stage detection logic.</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">&#128172;</div>
+    <h3>Posture Feedback</h3>
+    <p>Real-time corrections like "Go lower" or "Keep your back straight".</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">&#128293;</div>
+    <h3>Voice Coaching</h3>
+    <p>Spoken rep counts and posture alerts so you can focus on the workout.</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">&#128202;</div>
+    <h3>Workout History</h3>
+    <p>Every session saved with reps, calories, and duration for tracking progress.</p>
+  </div>
+</div>
+
+<!-- Exercises -->
+<div class="section-title">Supported Exercises (10)</div>
+<div class="exercises-grid">
+  {% for ex in exercises %}
+  <div class="ex-chip"><div class="dot"></div>{{ ex }}</div>
+  {% endfor %}
+</div>
+
+<!-- Quick stats -->
+{% if stats.sessions > 0 %}
+<div class="section-title">Your Progress</div>
+<div class="stats-row">
+  <div class="stat-card"><div class="val">{{ stats.sessions }}</div><div class="lbl">Sessions</div></div>
+  <div class="stat-card"><div class="val">{{ stats.total_reps }}</div><div class="lbl">Total Reps</div></div>
+  <div class="stat-card"><div class="val">{{ "%.1f"|format(stats.total_cal) }}</div><div class="lbl">Calories</div></div>
+  <div class="stat-card"><div class="val">{{ (stats.total_time // 60)|int }}m</div><div class="lbl">Time Trained</div></div>
+</div>
+{% endif %}
+{% endblock %}

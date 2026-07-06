@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block title %}Live Workout — {{ session.exercise }}{% endblock %}
+
+{% block head %}
+<style>
+  .live-layout {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media(max-width:960px){ .live-layout { grid-template-columns: 1fr; } }
+
+  /* ── Video ── */
+  .feed-wrap {
+    background: #000; border-radius: 16px; overflow: hidden;
+    border: 2px solid var(--border); position: relative;
+  }
+  .feed-wrap img { width: 100%; display: block; }
+  .feed-overlay { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; }
+  .live-badge {
+    background: var(--red); color: #fff;
+    font-size: 0.7rem; font-weight: 700; padding: 3px 10px;
+    border-radius: 20px; letter-spacing: 1px;
+    animation: pulse 1.5s infinite;
+  }
+  .ai-badge {
+    background: #00000080; color: var(--accent);
+    font-size: 0.7rem; font-weight: 600; padding: 3px 10px;
+    border-radius: 20px; border: 1px solid var(--accent);
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+  /* ── Monitor ── */
+  .monitor {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    position: sticky; top: 72px;
+  }
+  .monitor-header {
+    background: var(--surface); padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .monitor-header h3 { font-size: 0.85rem; color: var(--accent); letter-spacing: 1px; }
+  .monitor-body { padding: 16px; }
+
+  .rep-box {
+    background: var(--surface); border: 2px solid var(--accent);
+    border-radius: 14px; padding: 14px; text-align: center; margin-bottom: 14px;
+  }
+  .rep-box .rep-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .rep-box .rep-num   { font-size: 3.8rem; font-weight: 800; color: var(--green); line-height: 1; margin: 4px 0; }
+  .rep-box .rep-target{ font-size: 0.8rem; color: var(--muted); }
+
+  .progress-wrap { margin-bottom: 14px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--muted); margin-bottom: 5px; }
+  .progress-track { background: var(--border); border-radius: 6px; height: 9px; overflow: hidden; }
+  .progress-fill  { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--purple)); transition: width .4s; }
+
+  .info-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.83rem;
+  }
+  .info-row:last-of-type { border-bottom: none; }
+  .info-row .key { color: var(--muted); }
+  .info-row .val { font-weight: 600; }
+
+  .feedback-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; margin-top: 12px; min-height: 70px;
+  }
+  .fb-title { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 7px; }
+  .feedback-good { color: var(--green); font-size: 0.88rem; font-weight: 600; }
+  .feedback-msg  { color: #ff8a65; font-size: 0.82rem; margin-bottom: 3px; }
+  .feedback-msg::before { content: "⚠ "; }
+
+  .controls { display: flex; gap: 8px; margin-top: 12px; }
+  .controls .btn { flex: 1; justify-content: center; font-size: 0.82rem; padding: 9px; }
+
+  /* ── AI Chat Panel ── */
+  .chat-panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; margin-top: 16px;
+  }
+  .chat-header {
+    background: var(--surface); padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .chat-header h3 { font-size: 0.82rem; color: var(--accent); flex: 1; }
+  .chat-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+  .voice-tag { font-size: 0.68rem; color: var(--muted); }
+
+  .chat-messages {
+    height: 190px; overflow-y: auto; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .msg { max-width: 88%; padding: 8px 12px; border-radius: 12px; font-size: 0.81rem; line-height: 1.45; }
+  .msg-ai   { background: #00b4d815; border: 1px solid #00b4d830; color: var(--text); align-self: flex-start; border-radius: 4px 12px 12px 12px; }
+  .msg-user { background: #7c4dff20; border: 1px solid #7c4dff40; color: var(--text); align-self: flex-end;   border-radius: 12px 4px 12px 12px; }
+
+  .chat-input-row { display: flex; gap: 7px; padding: 10px 12px; border-top: 1px solid var(--border); }
+  .chat-input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 11px; color: var(--text); font-size: 0.83rem;
+    outline: none; transition: border-color .2s;
+  }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-send { background: var(--accent); border: none; border-radius: 8px; padding: 8px 13px; color: #000; cursor: pointer; font-weight: 700; font-size: 0.85rem; }
+  .chat-send:hover { background: #0096b7; }
+  .mic-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 11px; color: var(--muted);
+    cursor: pointer; font-size: 1rem; transition: all .2s;
+  }
+  .mic-btn.listening { border-color: var(--red); color: var(--red); }
+
+  /* ── Completion overlay ── */
+  .complete-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: #000000cc; align-items: center; justify-content: center;
+  }
+  .complete-overlay.show { display: flex; }
+  .complete-card {
+    background: var(--card); border: 2px solid var(--accent);
+    border-radius: 20px; padding: 40px 48px; text-align: center;
+    max-width: 480px; width: 90%;
+  }
+  .complete-card h2 { font-size: 2rem; color: var(--accent); margin-bottom: 8px; }
+  .complete-card p  { color: var(--muted); margin-bottom: 24px; }
+  .complete-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+  .cs-item { background: var(--surface); border-radius: 10px; padding: 14px; }
+  .cs-item .cv { font-size: 1.5rem; font-weight: 700; color: var(--green); }
+  .cs-item .ck { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+  <div>
+    <h1 style="font-size:1.35rem;color:var(--accent)">Live Workout</h1>
+    <p style="color:var(--muted);font-size:0.83rem;margin-top:3px">
+      {{ session.name }} &nbsp;|&nbsp; {{ session.exercise.replace('_',' ').title() }} &nbsp;|&nbsp; Target: {{ session.target_reps }} reps
+    </p>
+  </div>
+  <a href="/workout/stop" class="btn btn-danger">&#9632; Stop &amp; Save</a>
+</div>
+
+<div class="live-layout">
+
+  <!-- Left: video -->
+  <div>
+    <div class="feed-wrap">
+      <img src="/video_feed" alt="Live Feed"/>
+      <div class="feed-overlay">
+        <span class="live-badge">LIVE</span>
+        <span class="ai-badge" id="aiBadge">Detecting...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: monitor + chat -->
+  <div>
+    <!-- Monitor -->
+    <div class="monitor">
+      <div class="monitor-header">
+        <h3>WORKOUT MONITOR</h3>
+        <span id="timerDisplay" style="font-size:0.83rem;color:var(--yellow);font-weight:600">00:00</span>
+      </div>
+      <div class="monitor-body">
+
+        <div class="rep-box">
+          <div class="rep-label">Repetitions</div>
+          <div class="rep-num" id="repCount">0</div>
+          <div class="rep-target">Target: {{ session.target_reps }}</div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>Progress</span><span id="progressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <span class="key">Exercise</span>
+          <span class="val">{{ session.exercise.replace('_',' ').title() }}</span>
+        </div>
+        <div class="info-row">
+          <span class="key">Stage</span>
+          <span class="val" id="stageVal" style="color:#00e5ff">—</span>
+        </div>
+        <div class="info-row">
+          <span class="key">Joint Angle</span>
+          <span class="val" id="angleVal" style="color:var(--yellow)">—</span>
+        </div>
+        <div class="info-row">
+          <span class="key">Calories</span>
+          <span class="val" id="calVal">0 kcal</span>
+        </div>
+        <div class="info-row">
+          <span class="key">Detection</span>
+          <span class="val" id="personVal">detecting...</span>
+        </div>
+
+        <div class="feedback-box">
+          <div class="fb-title">Posture Feedback</div>
+          <div id="feedbackContent"><span style="color:var(--muted)">Waiting for pose...</span></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-outline" onclick="resetCounter()">&#8635; Reset</button>
+          <a href="/workout/stop" class="btn btn-danger">&#9632; Stop</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Chat -->
+    <div class="chat-panel">
+      <div class="chat-header">
+        <div class="chat-dot"></div>
+        <h3>Your AI Friend</h3>
+        <span class="voice-tag" id="voiceTag">Voice Chat Active</span>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg msg-ai">Hi {{ session.name }}! I'm your AI Friend. Click the mic to talk to me during your workout!</div>
+      </div>
+      <div class="chat-input-row" style="background:#111;">
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" style="background:var(--accent); color:#000; font-weight:bold; border-radius:12px; padding:8px 16px; border:none;" title="Speak">
+          Mic Auto-Listen
+        </button>
+        <input type="text" class="chat-input" id="chatInput"
+               placeholder="Ask your coach..." onkeydown="if(event.key==='Enter') sendChat()"/>
+        <button class="chat-send" onclick="sendChat()">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Completion overlay -->
+<div class="complete-overlay" id="completeOverlay">
+  <div class="complete-card">
+    <h2>Workout Complete!</h2>
+    <p id="completeMsg">Great job! You've reached your target.</p>
+    <div class="complete-stats">
+      <div class="cs-item"><div class="cv" id="c-reps">0</div><div class="ck">Reps Done</div></div>
+      <div class="cs-item"><div class="cv" id="c-cal">0</div><div class="ck">Calories</div></div>
+      <div class="cs-item"><div class="cv" id="c-time">0:00</div><div class="ck">Duration</div></div>
+      <div class="cs-item"><div class="cv" id="c-ex">—</div><div class="ck">Exercise</div></div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <a href="/workout" class="btn btn-primary">New Workout</a>
+      <a href="/history" class="btn btn-outline">View History</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const TARGET    = {{ session.target_reps }};
+  const EX        = "{{ session.exercise }}";
+  const NAME      = "{{ session.name }}";
+  let startTime   = Date.now();
+  let completed   = false;
+  let recognition = null;
+  let micActive   = false;
+  let lastAiMsg   = "";
+
+  // ── Timer ──────────────────────────────────────────────────────────────────
+  setInterval(() => {
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    const m = Math.floor(s / 60);
+    document.getElementById('timerDisplay').textContent =
+      `${String(m).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+  }, 1000);
+
+  // ── Poll status ────────────────────────────────────────────────────────────
+  async function pollStatus() {
+    try {
+      const r = await fetch('/api/status');
+      if (!r.ok) return;
+      const d = await r.json();
+
+      document.getElementById('repCount').textContent = d.count;
+
+      const pct = Math.min(Math.round(d.count / TARGET * 100), 100);
+      document.getElementById('progressBar').style.width = pct + '%';
+      document.getElementById('progressPct').textContent = pct + '%';
+
+      const stageEl = document.getElementById('stageVal');
+      stageEl.textContent = (d.stage || 'START').toUpperCase();
+      stageEl.style.color = d.stage === 'up' ? '#00e5ff' : '#ff9800';
+
+      document.getElementById('angleVal').textContent =
+        d.angle ? `${Math.round(d.angle)}\u00b0` : '—';
+
+      document.getElementById('calVal').textContent = `~${d.calories} kcal`;
+
+      const pEl = document.getElementById('personVal');
+      pEl.textContent = d.person_detected ? 'Detected' : 'Not found';
+      pEl.style.color = d.person_detected ? 'var(--green)' : 'var(--red)';
+
+      document.getElementById('aiBadge').textContent =
+        d.person_detected ? 'Person detected' : 'Searching...';
+
+      const fbEl = document.getElementById('feedbackContent');
+      if (d.feedback && d.feedback.length > 0) {
+        fbEl.innerHTML = d.feedback.map(f => `<div class="feedback-msg">${f}</div>`).join('');
+      } else if (d.pose_detected) {
+        fbEl.innerHTML = '<span class="feedback-good">&#10003; Good form!</span>';
+      } else {
+        fbEl.innerHTML = '<span style="color:var(--muted)">Waiting for pose...</span>';
+      }
+
+      if (d.completed && !completed) {
+        completed = true;
+        showCompletion(d);
+      }
+
+      if (d.latest_ai_msg && d.latest_ai_msg !== lastAiMsg) {
+        lastAiMsg = d.latest_ai_msg;
+        speakText(lastAiMsg);
+        if (isNaN(lastAiMsg)) {
+          appendMsg(lastAiMsg, 'ai');
+        }
+      }
+    } catch(e) {}
+  }
+  setInterval(pollStatus, 300);
+  pollStatus();
+
+  // ── Reset ──────────────────────────────────────────────────────────────────
+  async function resetCounter() {
+    await fetch('/api/reset', { method: 'POST' });
+    startTime = Date.now();
+    completed = false;
+    document.getElementById('completeOverlay').classList.remove('show');
+  }
+
+  // ── Completion ─────────────────────────────────────────────────────────────
+  function showCompletion(d) {
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    const m = Math.floor(s / 60);
+    document.getElementById('c-reps').textContent = d.count;
+    document.getElementById('c-cal').textContent  = `~${d.calories}`;
+    document.getElementById('c-time').textContent =
+      `${String(m).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+    document.getElementById('c-ex').textContent   = EX.replace(/_/g,' ');
+    document.getElementById('completeMsg').textContent =
+      `Great job, ${NAME}! You hit your target of ${TARGET} reps!`;
+    document.getElementById('completeOverlay').classList.add('show');
+  }
+
+  // ── AI Chat ────────────────────────────────────────────────────────────────
+  function appendMsg(text, role) {
+    const box = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = `msg msg-${role}`;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function speakText(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 1.05;
+    utterance.pitch = 1.08;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  }
+
+  async function sendChat() {
+    const input = document.getElementById('chatInput');
+    const msg   = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    appendMsg(msg, 'user');
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ message: msg })
+      });
+      const d = await r.json();
+      lastAiMsg = d.reply;
+      appendMsg(d.reply, 'ai');
+      speakText(d.reply);
+
+    } catch(e) {
+      appendMsg("Sorry, I couldn't respond right now.", 'ai');
+    }
+  }
+
+  // ── Mic / Speech Recognition ───────────────────────────────────────────────
+  function toggleMic() {
+    if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+      appendMsg("Your browser doesn't support voice input. Try Chrome.", 'ai');
+      return;
+    }
+    if (micActive) {
+      recognition && recognition.stop();
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SR();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      micActive = true;
+      document.getElementById('micBtn').classList.add('listening');
+    };
+    recognition.onresult = (e) => {
+      let finalTranscript = '';
+      for (let i = e.resultIndex; i < e.results.length; ++i) {
+        if (e.results[i].isFinal) {
+          finalTranscript += e.results[i][0].transcript;
+        }
+      }
+      if (finalTranscript) {
+        document.getElementById('chatInput').value = finalTranscript;
+        sendChat();
+      }
+    };
+    recognition.onend = () => {
+      if (micActive) {
+         try { recognition.start(); } catch(e) {}
+      } else {
+         document.getElementById('micBtn').classList.remove('listening');
+      }
+    };
+    recognition.onerror = (e) => {
+      if (e.error === 'not-allowed') {
+         micActive = false;
+         document.getElementById('micBtn').classList.remove('listening');
+      }
+    };
+    recognition.start();
+  }
+</script>
+{% endblock %}

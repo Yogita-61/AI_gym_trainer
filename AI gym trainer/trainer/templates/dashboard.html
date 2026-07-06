@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Gym Trainer — Workout History</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0f0f0f; color: #eee; font-family: 'Segoe UI', sans-serif; padding: 30px; }
+    h1 { color: #00c8ff; text-align: center; margin-bottom: 8px; font-size: 2rem; }
+    p.sub { text-align: center; color: #888; margin-bottom: 30px; }
+    .stats { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-bottom: 30px; }
+    .card { background: #1e1e1e; border: 1px solid #333; border-radius: 12px;
+            padding: 20px 30px; text-align: center; min-width: 160px; }
+    .card h2 { font-size: 2rem; color: #00ff88; }
+    .card p  { color: #aaa; font-size: 0.85rem; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; background: #1a1a1a; border-radius: 10px; overflow: hidden; }
+    th { background: #00c8ff22; color: #00c8ff; padding: 12px 16px; text-align: left; font-size: 0.85rem; text-transform: uppercase; }
+    td { padding: 11px 16px; border-bottom: 1px solid #2a2a2a; font-size: 0.9rem; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #222; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px;
+             font-size: 0.75rem; font-weight: bold; }
+    .badge-green { background: #00ff8822; color: #00ff88; }
+    .badge-blue  { background: #00c8ff22; color: #00c8ff; }
+    .badge-yellow{ background: #ffd70022; color: #ffd700; }
+    .empty { text-align: center; padding: 60px; color: #555; }
+  </style>
+</head>
+<body>
+  <h1>🏋️ AI Gym Trainer</h1>
+  <p class="sub">Workout History Dashboard</p>
+
+  {% set total_reps = history | sum(attribute='completed_reps') %}
+  {% set total_cal  = history | sum(attribute='calories') %}
+  {% set sessions   = history | length %}
+
+  <div class="stats">
+    <div class="card"><h2>{{ sessions }}</h2><p>Total Sessions</p></div>
+    <div class="card"><h2>{{ total_reps }}</h2><p>Total Reps</p></div>
+    <div class="card"><h2>{{ "%.1f"|format(total_cal) }}</h2><p>Calories Burned</p></div>
+  </div>
+
+  {% if history %}
+  <table>
+    <thead>
+      <tr>
+        <th>Date & Time</th><th>Athlete</th><th>Goal</th>
+        <th>Exercise</th><th>Target</th><th>Done</th>
+        <th>Calories</th><th>Duration</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in history | reverse %}
+      <tr>
+        <td>{{ s.timestamp }}</td>
+        <td>{{ s.name }}</td>
+        <td><span class="badge badge-blue">{{ s.goal }}</span></td>
+        <td><span class="badge badge-yellow">{{ s.exercise }}</span></td>
+        <td>{{ s.target_reps }}</td>
+        <td><span class="badge badge-green">{{ s.completed_reps }}</span></td>
+        <td>{{ s.calories }} kcal</td>
+        <td>{{ s.duration_sec }}s</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">No workout sessions yet. Start training!</div>
+  {% endif %}
+</body>
+</html>
